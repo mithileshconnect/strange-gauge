@@ -60,8 +60,7 @@ export async function build(ctx) {
       const SL = 110;
       const s = trainProgress * SL;
       const ptOnPath = PW.path(s);
-      const tangent = PW.path.getTangentAt(trainProgress);
-      const angle = Math.atan2(tangent.z, tangent.x);
+      const tangent = ptOnPath.dir;  // portal path returns {p, dir, up} where dir is tangent
 
       // Camera follows the spline
       const camPos = camAt(t % DUR);
