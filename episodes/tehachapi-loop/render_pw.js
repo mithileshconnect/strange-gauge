@@ -92,7 +92,8 @@ async function main() {
 
   const browser = await chromium.launch({
     headless: true,
-    executablePath: process.env.CHROME_EXE || '/root/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome',
+    // executablePath: process.env.CHROME_EXE || '/root/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome',
+    // Let Playwright use its bundled chromium (auto-detected path)
     args: getBrowserArgs(),
     env: {
       ...process.env,
