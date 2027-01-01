@@ -1,0 +1,196 @@
+{
+  "renderer": "three",
+  "cast": {
+    "neil": {
+      "name": "Neil",
+      "outfit": "pyjamas",
+      "hair": "cowlick",
+      "hairColor": "#7e4537",
+      "faces": [
+        [
+          0,
+          "doze"
+        ],
+        [
+          1.24,
+          "freeze"
+        ],
+        [
+          1.5,
+          "scared"
+        ],
+        [
+          2.22,
+          "worry"
+        ]
+      ]
+    },
+    "jo": {
+      "name": "Jo",
+      "outfit": "bathrobe",
+      "hair": "messyBun",
+      "hairColor": "#34203b",
+      "form": "lady",
+      "faces": [
+        [
+          0,
+          "doze"
+        ],
+        [
+          1.58,
+          "shock"
+        ],
+        [
+          2.1,
+          "angry"
+        ]
+      ]
+    },
+    "otto": {
+      "name": "Otto",
+      "hair": "curlyCrop",
+      "hairColor": "#533427",
+      "hat": "flatcap",
+      "hatColor": "#35615c",
+      "outfit": "mechanic",
+      "pal": {
+        "a": "#266d6c"
+      },
+      "faces": [
+        [
+          0,
+          "smug"
+        ],
+        [
+          3.86,
+          "think"
+        ],
+        [
+          4.01,
+          "earned"
+        ],
+        [
+          4.43,
+          "smug"
+        ],
+        [
+          4.93,
+          "tell"
+        ],
+        [
+          5.09,
+          "cover"
+        ],
+        [
+          5.54,
+          "sheepish"
+        ],
+        [
+          5.85,
+          "calm"
+        ],
+        [
+          5.98,
+          "alert"
+        ],
+        [
+          6.33,
+          "think"
+        ]
+      ]
+    },
+    "kit": {
+      "name": "Kit",
+      "outfit": "workShirt",
+      "hair": "spiky",
+      "hairColor": "#ce5524",
+      "faces": [
+        [
+          0,
+          "doze"
+        ],
+        [
+          7.55,
+          "snore"
+        ],
+        [
+          8.2,
+          "doze"
+        ],
+        [
+          9.04,
+          "snore"
+        ]
+      ]
+    }
+  },
+  "quotes": [],
+  "shots": [
+    {
+      "at": 0,
+      "reason": "Follow the noise across the terrace and through the post into the clock shop",
+      "focus": "neighbors, clockmaker, dial"
+    },
+    {
+      "at": 6.88,
+      "reason": "A gear occupies the same screen position as the dial",
+      "focus": "gear, apprentice"
+    }
+  ],
+  "world": {
+    "places": [
+      {
+        "place": "Rooftop",
+        "action": "neighbors jolt awake",
+        "era": "clockwork city",
+        "camera": "continuous lateral tracking",
+        "light": "blue hour and small bulbs",
+        "foreground": "a fluted column",
+        "middle": "neighbors jolt awake",
+        "back": "rooflines",
+        "continuity": "Track right at each boundary"
+      },
+      {
+        "place": "Clock shop",
+        "action": "clockmaker points to the silent clock",
+        "era": "clockwork city",
+        "camera": "continuous lateral tracking",
+        "light": "two amber pendants",
+        "foreground": "a fluted column",
+        "middle": "clockmaker points to the silent clock",
+        "back": "wall clocks",
+        "continuity": "Track right at each boundary"
+      },
+      {
+        "place": "Machine room",
+        "action": "apprentice sleeps among wheels",
+        "era": "clockwork city",
+        "camera": "continuous lateral tracking",
+        "light": "teal and brass",
+        "foreground": "a fluted column",
+        "middle": "apprentice sleeps among wheels",
+        "back": "moving gears",
+        "continuity": "Track right at each boundary"
+      }
+    ]
+  },
+  "flow": {
+    "bridge": "Continue the mystery with the clockmaker\u2019s denial. Lead its tick into the terrace.",
+    "joins": [
+      {
+        "at": 3.6,
+        "carry": "rightward truck under a fluted pier",
+        "land": "clockmaker"
+      },
+      {
+        "at": 6.88,
+        "carry": "round dial and gear hub",
+        "land": "sleeping apprentice"
+      }
+    ],
+    "reactions": [
+      "The first neighbor recoils at the noise. The second wakes later and checks him.",
+      "The clockmaker takes pride in the clock, then hears the actual source."
+    ]
+  }
+}

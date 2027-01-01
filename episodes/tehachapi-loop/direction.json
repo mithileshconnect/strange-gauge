@@ -1,0 +1,73 @@
+{
+  "renderer": "three",
+  "world": {
+    "place": "Railway tunnel at night",
+    "era": "Steam era",
+    "action": "A keeper turns as the train rounds the bend",
+    "camera": "Low moving approach, then focus on the keeper",
+    "foreground": "Snow bank",
+    "middle": "Rail keeper and train",
+    "back": "Two stone tunnel portals below a ridge",
+    "light": "Warm headlamp against cold blue moonlight",
+    "continuity": "Train approaches from the lower tunnel"
+  },
+  "cast": {
+    "keeper": {
+      "name": "Keeper",
+      "hair": "curlyCrop",
+      "hat": "flatcap",
+      "outfit": "mechanic",
+      "faces": [
+        [
+          0,
+          "proud"
+        ],
+        [
+          1.36,
+          "think"
+        ],
+        [
+          2.18,
+          "surprise"
+        ],
+        [
+          3.5,
+          "worry"
+        ]
+      ]
+    },
+    "driver": {
+      "name": "Driver",
+      "hair": "sidePart",
+      "hat": "beanie",
+      "outfit": "vestKnit",
+      "faces": [
+        [
+          0,
+          "dry"
+        ],
+        [
+          1.13,
+          "effort"
+        ],
+        [
+          2.61,
+          "yell"
+        ],
+        [
+          3.75,
+          "grin"
+        ]
+      ]
+    }
+  },
+  "quotes": [],
+  "shots": [
+    {
+      "at": 0,
+      "focus": "Keeper",
+      "reason": "Reveal the train behind the keeper"
+    }
+  ],
+  "starter": true
+}

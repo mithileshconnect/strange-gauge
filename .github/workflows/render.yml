@@ -1,0 +1,84 @@
+name: Render Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Episode slug (e.g., tehachapi-loop)'
+        required: true
+        default: 'tehachapi-loop'
+      use_swiftshader:
+        description: 'Force CPU SwiftShader (disable GPU)'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EPISODE: ${{ github.event.inputs.episode }}
+      USE_SWIFTSHADER: ${{ github.event.inputs.use_swiftshader }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install system dependencies (Xvfb + Chromium libs)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb \
+            libgbm-dev \
+            libasound2 \
+            libnss3 \
+            libxss1 \
+            libatk-bridge2.0-0 \
+            libgtk-3-0 \
+            libdrm2 \
+            libxkbcommon0 \
+            libxcomposite1 \
+            libxdamage1 \
+            libxfixes3 \
+            libxrandr2 \
+            libxshmfence1 \
+            libcups2 \
+            libpango-1.0-0 \
+            libcairo2 \
+            libatspi2.0-0 \
+            ffmpeg
+
+      - name: Install npm dependencies
+        working-directory: episodes/${{ env.EPISODE }}
+        run: npm ci
+
+      - name: Install Playwright Chromium (headless-shell)
+        working-directory: episodes/${{ env.EPISODE }}
+        run: npx playwright install chromium
+
+      - name: Render with xvfb-run
+        working-directory: episodes/${{ env.EPISODE }}
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+            node render_pw.js
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EPISODE }}-video
+          path: episodes/${{ env.EPISODE }}/tehachapi_test.mp4
+          retention-days: 7
+
+      - name: Upload frames (debug)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EPISODE }}-frames
+          path: episodes/${{ env.EPISODE }}/frames/
+          retention-days: 3

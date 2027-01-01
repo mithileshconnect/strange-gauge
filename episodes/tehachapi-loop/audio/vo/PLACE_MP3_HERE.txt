@@ -1,0 +1,2 @@
+Paste the ElevenLabs MP3 here as: take_v1.mp3
+(plain text = the Voice paragraph in ../script.md; voice = George or Daniel, Eleven Multilingual v2, no tags)

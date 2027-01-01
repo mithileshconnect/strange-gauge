@@ -1,0 +1,152 @@
+import { launch } from 'puppeteer-core';
+import fs from 'fs';
+import path from 'path';
+import http from 'http';
+
+const WIDTH = 1080;
+const HEIGHT = 1920;
+const FPS = 30;
+const DURATION = 40.75;
+const FRAMES = Math.ceil(FPS * DURATION);
+const OUT_DIR = '/content/tehachapi-loop/frames';
+const VIDEO_OUT = '/content/tehachapi-loop/tehachapi_test.mp4';
+const CHROME_EXE = process.env.CHROME_EXE || '/root/.cache/puppeteer/chrome/linux-160.0.8195.19/chrome-linux64/chrome';
+const PORT = 8082;
+const BASE_DIR = '/content/tehachapi-loop';
+
+if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const mime = {
+  '.html': 'text/html',
+  '.js': 'application/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.wav': 'audio/wav',
+  '.ttf': 'font/ttf'
+};
+
+const server = http.createServer((req, res) => {
+  let filePath = path.join(BASE_DIR, req.url === '/' ? 'index.html' : req.url);
+  filePath = path.normalize(filePath);
+  if (!filePath.startsWith(BASE_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
+  fs.readFile(filePath, (err, data) => {
+    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    const ext = path.extname(filePath);
+    res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+server.listen(PORT, () => console.log('HTTP server on port', PORT));
+
+// Detect GPU availability
+const hasGpu = !!process.env.NVIDIA_VISIBLE_DEVICES || !!process.env.CUDA_VISIBLE_DEVICES;
+const useSwiftShader = process.env.USE_SWIFTSHADER === 'true' || !hasGpu;
+
+function getChromeArgs() {
+  const baseArgs = [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-gpu-sandbox',
+    '--window-size=' + WIDTH + ',' + HEIGHT,
+    '--force-device-scale-factor=1',
+    '--hide-scrollbars',
+    '--mute-audio',
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--enable-gpu-rasterization',
+    '--enable-zero-copy'
+  ];
+
+  if (useSwiftShader) {
+    // CPU fallback (GitHub Actions, no GPU)
+    return [
+      ...baseArgs,
+      '--use-angle=swiftshader',
+      '--disable-gpu',
+      '--disable-software-rasterizer'
+    ];
+  } else {
+    // GPU path (Colab T4, Kaggle, local GPU)
+    return [
+      ...baseArgs,
+      '--use-gl=angle',
+      '--use-angle=gl-egl',
+      '--enable-gpu-memory-buffers'
+    ];
+  }
+}
+
+async function main() {
+  console.log('GPU mode:', hasGpu ? 'GPU (T4)' : 'CPU');
+  console.log('SwiftShader:', useSwiftShader ? 'ON' : 'OFF');
+  console.log('Chrome args:', getChromeArgs().join(' '));
+
+  const browser = await launch({
+    headless: 'new',
+    executablePath: CHROME_EXE,
+    args: getChromeArgs(),
+    env: {
+      ...process.env,
+      // Ensure MESA uses software rasterizer if forced
+      ...(useSwiftShader ? { LIBGL_ALWAYS_SOFTWARE: '1', MESA_LOADER_DRIVER_OVERRIDE: 'swrast' } : {})
+    }
+  });
+
+  const page = await browser.newPage();
+  await page.setViewport({ width: WIDTH, height: HEIGHT, deviceScaleFactor: 1 });
+  page.on('console', msg => console.log('PAGE:', msg.text()));
+  page.on('pageerror', err => console.error('PAGE ERROR:', err.message));
+
+  const url = 'http://localhost:' + PORT;
+  console.log('Loading:', url);
+  await page.goto(url, { waitUntil: 'networkidle0', timeout: 120000 });
+
+  console.log('Waiting for renderer...');
+  await page.waitForFunction(() => window.renderer && window.renderer.info, { timeout: 180000 });
+
+  console.log('Renderer found, capturing frames...');
+  for (let f = 0; f < FRAMES; f++) {
+    const t = f / FPS;
+    await page.evaluate((time) => {
+      if (window.film && window.film.update) {
+        window.film.update(time, time);
+      }
+    }, t);
+
+    const framePath = path.join(OUT_DIR, 'frame_' + String(f).padStart(5, '0') + '.png');
+    await page.screenshot({ path: framePath, fullPage: false });
+
+    if (f % 30 === 0) console.log('Frame', f, '/', FRAMES, '(' + Math.round(f/FRAMES*100) + '%)');
+  }
+
+  await browser.close();
+  server.close();
+  console.log('Frames captured, encoding video...');
+
+  const { spawn } = await import('child_process');
+  const ffmpeg = spawn('ffmpeg', [
+    '-y',
+    '-framerate', String(FPS),
+    '-i', path.join(OUT_DIR, 'frame_%05d.png'),
+    '-c:v', 'libx264',
+    '-preset', 'medium',
+    '-crf', '18',
+    '-pix_fmt', 'yuv420p',
+    '-r', String(FPS),
+    VIDEO_OUT
+  ]);
+
+  ffmpeg.stdout.on('data', d => process.stdout.write(d));
+  ffmpeg.stderr.on('data', d => process.stderr.write(d));
+
+  await new Promise((resolve, reject) => {
+    ffmpeg.on('close', code => code === 0 ? resolve() : reject(new Error('ffmpeg exit ' + code)));
+    ffmpeg.on('error', reject);
+  });
+
+  console.log('Video saved to', VIDEO_OUT);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

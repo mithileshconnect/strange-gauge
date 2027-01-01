@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <!-- The Clever Rail — mark: a track that loops back over itself (the niche's signature trick),
+       cream loop on night steel, a signal-red lamp in the middle, a brass-gold engine node on the loop. -->
+  <rect x="0" y="0" width="800" height="800" rx="176" fill="#142235"/>
+  <path d="M 118 664 C 176 604 224 566 300 520" fill="none" stroke="#FFE7B8" stroke-width="62" stroke-linecap="round"/>
+  <circle cx="400" cy="392" r="168" fill="none" stroke="#FFE7B8" stroke-width="62"/>
+  <circle cx="400" cy="392" r="62" fill="#D8332B"/>
+  <circle cx="400" cy="224" r="44" fill="#F2A93B"/>
+  <circle cx="400" cy="224" r="44" fill="none" stroke="#142235" stroke-width="10"/>
+</svg>

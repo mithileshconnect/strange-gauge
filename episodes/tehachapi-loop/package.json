@@ -1,0 +1,14 @@
+{
+  "name": "tehachapi-loop",
+  "type": "module",
+  "scripts": {
+    "render": "node render_frames.js",
+    "render:pw": "node render_pw.js",
+    "render:xvfb": "xvfb-run --auto-servernum --server-args=\"-screen 0 1920x1080x24\" node render_pw.js"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "puppeteer-core": "26.3.0",
+    "playwright": "1.40.0"
+  }
+}

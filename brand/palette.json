@@ -1,0 +1,18 @@
+{
+  "channel": "Strange Gauge",
+  "theme": "Railways & mountain engineering — 1905 mountain railway world that the engine's cast is built for",
+  "main": {
+    "signal_red": "#D8332B",
+    "rail_teal": "#1E6E78"
+  },
+  "accent": {
+    "brass_gold": "#F2A93B"
+  },
+  "light": {
+    "lantern_cream": "#FFE7B8"
+  },
+  "shadow": {
+    "night_steel": "#142235"
+  },
+  "notes": "Signal red and rail teal are the contrast pair (costume coats, signal arms, doors, accents). Brass gold is the single accent (lamps, buttons, numbers, one word on thumbnails). Lantern cream is the warm light colour; night steel is the cool shadow colour. The base light and grade still come from the engine's light states (gurwo-free-visual)."
+}

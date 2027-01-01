@@ -1,0 +1,161 @@
+{
+  "renderer": "three",
+  "cast": {
+    "otto": {
+      "name": "Otto",
+      "hair": "curlyCrop",
+      "hairColor": "#533427",
+      "hat": "flatcap",
+      "hatColor": "#35615c",
+      "outfit": "mechanic",
+      "pal": {
+        "a": "#266d6c"
+      },
+      "faces": [
+        [
+          0,
+          "smug"
+        ],
+        [
+          0.58,
+          "delighted"
+        ],
+        [
+          1.31,
+          "proud"
+        ],
+        [
+          1.68,
+          "surprise",
+          0.12
+        ],
+        [
+          2.12,
+          "worry"
+        ],
+        [
+          3.2,
+          "think"
+        ],
+        [
+          4.03,
+          "dry"
+        ],
+        [
+          4.7,
+          "smug"
+        ],
+        [
+          5.55,
+          "delighted"
+        ]
+      ]
+    },
+    "mae": {
+      "name": "Mae",
+      "form": "lady",
+      "hair": "fingerWave",
+      "hairColor": "#713927",
+      "pieces": [
+        "flower"
+      ],
+      "outfit": "shirtDress",
+      "pal": {
+        "a": "#ae4641",
+        "b": "#fff0bb",
+        "c": "#683a2e"
+      },
+      "faces": [
+        [
+          0,
+          "smile"
+        ],
+        [
+          1.15,
+          "think"
+        ],
+        [
+          1.64,
+          "shock",
+          0.14
+        ],
+        [
+          2.21,
+          "worry"
+        ],
+        [
+          2.77,
+          "doubt"
+        ],
+        [
+          3.19,
+          "angry"
+        ],
+        [
+          3.73,
+          "dry"
+        ],
+        [
+          4.86,
+          "surprise"
+        ],
+        [
+          5.5,
+          "angry"
+        ]
+      ]
+    }
+  },
+  "quotes": [
+    {
+      "actor": "otto",
+      "first": 0,
+      "last": 4
+    },
+    {
+      "actor": "mae",
+      "first": 5,
+      "last": 8
+    },
+    {
+      "actor": "otto",
+      "first": 9,
+      "last": 11
+    }
+  ],
+  "shots": [
+    {
+      "at": 0,
+      "focus": "Otto",
+      "reason": "Makes a confident promise",
+      "close": "Otto presents the repair"
+    },
+    {
+      "at": 1.36,
+      "focus": "clock",
+      "reason": "Follow the point to the hatch"
+    },
+    {
+      "at": 2.34,
+      "focus": "Mae",
+      "reason": "See her register the bark",
+      "close": "Mae objects"
+    },
+    {
+      "at": 3.83,
+      "focus": "both",
+      "reason": "Hold both expressions for the excuse"
+    }
+  ],
+  "world": {
+    "place": "A tiny clock repair shop at blue hour",
+    "action": "A brass clock hatch opens on a barking carved dog",
+    "era": "1930s",
+    "foreground": "brass gears on a walnut counter",
+    "middle": "teal and red mantel clock, warm pools from enamel pendant lights",
+    "back": "parts drawers, dark blue wall of clocks and a tall right window",
+    "light": "amber top left, soft blue rim from the right window",
+    "camera": "chest height two-shot and a low insert facing the hatch",
+    "continuity": "hatch faces forward, light from right, open clearance around clock"
+  }
+}
