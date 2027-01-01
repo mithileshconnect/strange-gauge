@@ -87,15 +87,46 @@ export const SUN_DIR = STATES.studio.sun;
 
 // ── time from timeline.json (word timing of the voice-over). Times in the film always come through T(i), never as a number of seconds.
 //   WORDS = [{ t0, t1, line: 'l<n>' }, ...] (start / end of every word in s), VO_DUR = length of the voice-over (s), NLINES = number of lines.
-//   T(i) / T1(i) = start / end time of word i (the index is clamped); LINE(n) = index of the first word of line n; TL_(n) / TLE(n) = start / end time of line n.
+//   T(i) / T1(i) = start / end of word i (the index is clamped); LINE(n) = index of the first word of line n; TL_(n) / TLE(n) = start / end time of line n.
 //   FPS = 30; DUR = film length in s (rounded to whole frames, 0.2 s after the last word, or "film_dur" when the timeline has it).
-const _tl = await (await fetch('timeline.json')).json();
-export const WORDS = _tl.words, VO_DUR = _tl.dur, NLINES = _tl.lines.length;
-const _w = i => WORDS[Math.max(0, Math.min(WORDS.length - 1, i))];
-export const T = i => _w(i).t0, T1 = i => _w(i).t1;
-export const LINE = n => WORDS.findIndex(w => w.line === 'l' + n);
-export const TL_ = n => T(LINE(n)), TLE = n => T1(n < NLINES ? LINE(n + 1) - 1 : WORDS.length - 1);
-export const FPS = 30, DUR = Math.round((_tl.film_dur > 0 ? _tl.film_dur : T1(WORDS.length - 1) + .2) * FPS) / FPS;
+let _tl = null;
+export let WORDS = [], VO_DUR = 0, NLINES = 0;
+export let T = i => 0, T1 = i => 0, LINE = n => 0, TL_ = n => 0, TLE = n => 0;
+export let FPS = 30, DUR = 0;
+
+async function _loadTimeline() {
+  const res = await fetch('timeline.json');
+  const _tl = await res.json();
+  const words = _tl.words || [];
+  WORDS = words;
+  VO_DUR = _tl.dur || 0;
+  NLINES = _tl.lines?.length || 0;
+  const _w = i => words[Math.max(0, Math.min(words.length - 1, i))];
+  T = i => _w(i)?.t0 ?? 0;
+  T1 = i => _w(i)?.t1 ?? 0;
+  LINE = n => words.findIndex(w => w.line === 'l' + n);
+  TL_ = n => T(LINE(n));
+  TLE = n => T1(n < NLINES ? LINE(n + 1) - 1 : words.length - 1);
+  FPS = 30;
+  DUR = Math.round(((_tl.film_dur > 0 ? _tl.film_dur : (words.length ? _w(words.length - 1).t1 : 0) + .2)) * FPS) / FPS;
+}
+export async function loadTimeline() { await _loadTimeline(); }
+export function loadTimelineSync(json) {
+  const words = json.words || [];
+  WORDS = words;
+  VO_DUR = json.dur || 0;
+  NLINES = json.lines?.length || 0;
+  const _w = i => words[Math.max(0, Math.min(words.length - 1, i))];
+  T = i => _w(i)?.t0 ?? 0;
+  T1 = i => _w(i)?.t1 ?? 0;
+  LINE = n => words.findIndex(w => w.line === 'l' + n);
+  TL_ = n => T(LINE(n));
+  TLE = n => T1(n < NLINES ? LINE(n + 1) - 1 : words.length - 1);
+  FPS = 30;
+  DUR = Math.round(((json.film_dur > 0 ? json.film_dur : (words.length ? words[words.length - 1].t1 : 0) + .2)) * 30) / 30;
+}
+// initial load
+_loadTimeline();
 //   1.2: an optional "film_dur" in timeline.json (s) sets the film length when the film keeps going after the last word (a tail after the punchline, a held end frame).
 //   Without it DUR is 0.2 s after the last word, as before. "dur" is the voice-over length (VO_DUR) and never changes DUR. A film can also return { dur } from its api.
 
