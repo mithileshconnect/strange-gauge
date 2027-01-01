@@ -1,73 +1,47 @@
 {
   "renderer": "three",
   "world": {
-    "place": "Railway tunnel at night",
-    "era": "Steam era",
-    "action": "A keeper turns as the train rounds the bend",
-    "camera": "Low moving approach, then focus on the keeper",
-    "foreground": "Snow bank",
-    "middle": "Rail keeper and train",
-    "back": "Two stone tunnel portals below a ridge",
-    "light": "Warm headlamp against cold blue moonlight",
-    "continuity": "Train approaches from the lower tunnel"
+    "place": "Tehachapi Loop, California mountains",
+    "era": "1870s steam era",
+    "action": "Engineer builds a spiral loop so a train climbs over itself",
+    "camera": "One continuous orbit around the loop, rising from track level to overhead",
+    "foreground": "Train wrapping the loop",
+    "middle": "Engineer at desk, grade board, giant wheelset",
+    "back": "Mountain massif with corkscrew loop",
+    "light": "Day → night (tunnel) → golden hour (desk) → day (explainer) → golden hour (payoff)",
+    "continuity": "Train orbits the loop continuously; camera orbits with it"
   },
   "cast": {
-    "keeper": {
-      "name": "Keeper",
-      "hair": "curlyCrop",
-      "hat": "flatcap",
-      "outfit": "mechanic",
+    "old_driver": {
+      "name": "Old Driver",
+      "def": "OLD",
       "faces": [
-        [
-          0,
-          "proud"
-        ],
-        [
-          1.36,
-          "think"
-        ],
-        [
-          2.18,
-          "surprise"
-        ],
-        [
-          3.5,
-          "worry"
-        ]
+        [0, "proud"],
+        [TL_(2), "think"],
+        [TL_(5), "surprise"],
+        [TL_(7), "worry"]
       ]
     },
-    "driver": {
-      "name": "Driver",
-      "hair": "sidePart",
-      "hat": "beanie",
-      "outfit": "vestKnit",
+    "engineer": {
+      "name": "Engineer",
+      "def": "ENGINEER",
       "faces": [
-        [
-          0,
-          "dry"
-        ],
-        [
-          1.13,
-          "effort"
-        ],
-        [
-          2.61,
-          "yell"
-        ],
-        [
-          3.75,
-          "grin"
-        ]
+        [0, "calm"],
+        [TL_(2), "think"],
+        [TL_(5), "proud"],
+        [TL_(7), "grin"]
       ]
     }
   },
   "quotes": [],
   "shots": [
-    {
-      "at": 0,
-      "focus": "Keeper",
-      "reason": "Reveal the train behind the keeper"
-    }
+    { "at": 0, "focus": "Train on loop", "reason": "Hook: train passes over itself" },
+    { "at": "TL_(2)", "focus": "Grade board", "reason": "Rule: 2 ft per 100" },
+    { "at": "TL_(4)", "focus": "Tunnel portal", "reason": "Mockery: tunnel straight through" },
+    { "at": "TL_(5)", "focus": "Engineer at desk", "reason": "Twist: longer road on purpose" },
+    { "at": "TL_(6)", "focus": "Explain loops wheel", "reason": "Mechanism: 2.2% grade, 77 ft climb" },
+    { "at": "TL_(7)", "focus": "Train over itself", "reason": "Proof: engine above last car" },
+    { "at": "TL_(8)", "focus": "Engineer + old driver", "reason": "Payoff: longer road" }
   ],
-  "starter": true
+  "starter": false
 }
