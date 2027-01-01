@@ -5,7 +5,7 @@ import * as L from './core/layout.js';
 async function main() {
   console.log('Creating stage...');
   const ctx = await createStage();
-  console.log('Stage created, ctx methods:', Object.keys(ctx).filter(k => typeof ctx[k] === 'function'));
+  console.log('Stage created');
   
   const Q = new URLSearchParams(location.search);
   const mod = await import('./film.js?v=' + (new URLSearchParams(location.search).get('v') || '1'));
@@ -13,7 +13,7 @@ async function main() {
   
   try {
     const film = await mod.build(ctx);
-    console.log('Film built successfully, film keys:', Object.keys(film));
+    console.log('Film built successfully');
     L.loadTimelineSync(await (await fetch('./timeline.json')).json());
     const dur = film.dur || L.DUR;
 
@@ -22,9 +22,14 @@ async function main() {
     window.camera = ctx.camera;
     window.ctx = ctx;
 
+    // Position camera at the start of the spline for initial render
+    const camStart = ctx.film.camAt(0);
+    ctx.camera.position.set(camStart[0], camStart[1], camStart[2]);
+    ctx.camera.lookAt(camStart[3], camStart[4], camStart[5]);
+    ctx.camera.updateProjectionMatrix();
+
     // Initial render to initialize renderer.info
     console.log('Scene children:', ctx.scene.children.length);
-    ctx.scene.traverse(obj => { if (obj.isMesh) console.log('Mesh:', obj.name, obj.geometry?.type, obj.material?.type); });
     ctx.renderer.render(ctx.scene, ctx.camera);
     console.log('Initial render done, renderer.info:', ctx.renderer.info);
 
