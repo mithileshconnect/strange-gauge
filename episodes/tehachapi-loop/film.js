@@ -49,9 +49,11 @@ export async function build(ctx) {
   if (SK) { SK.set('snow_day'); SK.bake('day'); }
 
   const DUR = L.DUR;
+  const camAt = t => cam(t % DUR);  // Capture camAt in closure
+  
   return {
     dur: DUR,
-    camAt: t => cam(t % DUR),
+    camAt,
     update(ts, tc) {
       const t = ts % DUR;
 
@@ -70,7 +72,7 @@ export async function build(ctx) {
       // Render
       ctx.renderer.render(ctx.scene, ctx.camera);
     },
-    camAt: t => cam(t % DUR),
+    camAt,
     cuts: [],
     noDof: [],
     mbMin: () => 4,
