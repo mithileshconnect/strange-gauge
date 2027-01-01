@@ -131,7 +131,8 @@ async function main() {
     }, t);
 
     const framePath = path.join(OUT_DIR, 'frame_' + String(f).padStart(5, '0') + '.png');
-    await page.screenshot({ path: framePath, fullPage: false });
+    // Increase timeout for SwiftShader CPU rendering (can take >30s per frame)
+    await page.screenshot({ path: framePath, fullPage: false, timeout: 120000 });
 
     if (f % 30 === 0) console.log('Frame', f, '/', FRAMES, '(' + Math.round(f/FRAMES*100) + '%)');
   }
