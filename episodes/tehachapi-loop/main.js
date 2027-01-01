@@ -15,7 +15,13 @@ async function main() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
 
-  const ctx = { scene: new THREE.Scene(), renderer, camera: new THREE.PerspectiveCamera(50, 1080/1920, 0.1, 5000) };
+  const ctx = { 
+    scene: new THREE.Scene(), 
+    renderer, 
+    camera: new THREE.PerspectiveCamera(50, 1080/1920, 0.1, 5000),
+    // Mock methods expected by engine kits
+    keepAlpha: () => {},
+  };
   ctx.camera.position.set(0, 5, 20);
   const film = await build(ctx);
   L.loadTimelineSync(await (await fetch('./timeline.json')).json());
