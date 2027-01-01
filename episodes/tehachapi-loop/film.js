@@ -1,72 +1,236 @@
-// film.js: the example episode (a 4.6 s hook shot). It proves the install and shows the target quality:
-// the portal set at night, the express crawling into the lower tunnel, two rig figures acting, one slow camera move.
-// Copy this file as the start of every new episode's film.js and replace the set, cast and camera.
-//
-// Film contract (main.js): build(ctx) → { dur, update(ts, tc), camAt(t), mbMin?(t), mbMax?(t), clock?(t), cuts?, noDof? }
-//   cuts = [{ t, why }] every hard cut with its reason, noDof = [{ t0, t1, why }] spans without depth of field on purpose (render.mjs --camcheck fails on anything else in full quality)
-//   update(ts, tc): ts = motion-blur sub-frame time (move cameras, trains, steam with it), tc = frame centre time (act figures with it)
-//   camAt(t) → [x, y, z, tx, ty, tz, fov]  used for adaptive motion blur and checks. Everything is a pure function of time.
-// Times come from timeline.json through core/layout.js: T(i) start of word i, T1(i) end, LINE(n) first word of line n (lines are l1, l2…), TL_(n) start of line n;
-// never raw seconds for story events.
 import * as THREE from 'three';
 import * as L from './core/layout.js';
-import { spline, place, seg, ss, focusTrack, focus } from './core/cam.js';
+import { spline } from './core/cam.js';
 import * as R6 from './cast/figure.js';
 import * as A from './cast/acting.js';
 import { actor } from './cast/rick.js';
 import { perform } from './cast/performance.js';
+import { exOf } from './cast/costumes.js';
+import { EXPRESS } from './props/express.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export async function build(ctx) {
-  // ── set and props ──
-  const W = await (await import('./sets/portal.js')).build(ctx);          // stone massif, two tunnel portals, snow, lamps, moon sky
-  const EX = await (await import('./props/express.js')).build(ctx, { n: 4 }); // locomotive, tender, coaches, observation car
-  W.state({ shadow: 'near' });                                             // shadow frustum preset of the set (see sets/portal.js)
-  // ── cast: rig figures with costumes ──
-  const read=async file=>(await fetch(new URL(file,import.meta.url))).json();
-  const plan=await read('direction.json'), speech=await read('speech.json');
-  const {keeper,driver}=plan.cast;
-  const hero=await actor(ctx,keeper), fire=await actor(ctx,driver);
-  const react=perform(keeper.faces,{seed:3,voice:speech.keeper});
-  const warn=perform(driver.faces,{seed:7,voice:speech.driver});
-  const pivot=L.NLINES>1 ? L.TL_(2) : L.DUR*.5;
-  // ── camera: keys at word times, monotone spline (one slow push-in, never standing still) ──
-  const t0 = 0, t1 = L.DUR;
-  const cam = spline([
-    [t0, 10.6, 2.0, 3.4, 3.4, 1.15, -9.6, 52],
-    [t1, 9.4, 1.85, 1.5, 3.2, 1.25, -9.8, 48],
-  ], true);
-  const camAt = t => cam(t);
-  // ── the train: pilot tip position along the set's track path (s = 0 at the lower portal face, growing into the tunnel) ──
-  const sTrain = t => 2.0 + 1.1 * t;
-  // ── depth of field (the full-quality default, core/cam.js): sharp on the express at the portal, a pull to the hero when he turns to us on line 2 ──
-  const FT = focusTrack([[0, W.path(0).p.clone().add(V(0, 2.2, 0))], [pivot - .1, [4.0, 1.55, -8.4], { pull: .5 }]]);
+  const { scene, renderer, camera } = ctx;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+
+  // --- Sky (simple sphere) ---
+  const skyGeo = new THREE.SphereGeometry(500, 32, 16);
+  const skyMat = new THREE.MeshBasicMaterial({
+    color: 0x87ceeb, side: THREE.BackSide, fog: false
+  });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(sky);
+
+  // --- Sun light ---
+  const sun = new THREE.DirectionalLight(0xffffee, 3.0);
+  sun.position.set(100, 150, 50);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 500;
+  sun.shadow.camera.left = -100;
+  sun.shadow.camera.right = 100;
+  sun.shadow.camera.top = 100;
+  sun.shadow.camera.bottom = -100;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // Ambient
+  scene.add(new THREE.AmbientLight(0x6688aa, 0.6));
+
+  // --- Terrain: alpine valley ---
+  const terrainSize = 200;
+  const terrainSegs = 200;
+  const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegs, terrainSegs);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const pos = terrainGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const ridge = Math.exp(-((z + 30) ** 2) / 800) * 15;
+    const hill = Math.exp(-((x ** 2) + ((z - 10) ** 2)) / 300) * 8;
+    const valley = Math.max(0, 2 - Math.abs(z) * 0.1);
+    pos.setY(i, ridge + hill + valley);
+  }
+  terrainGeo.computeVertexNormals();
+  const terrainMat = new THREE.MeshStandardMaterial({
+    color: 0x5d7a5d, roughness: 0.9, metalness: 0.0
+  });
+  const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  // --- Track loop (circle on hill) ---
+  const trackRadius = 12;
+  const trackCenter = V(0, 8.5, 10);
+  const trackPoints = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    trackPoints.push(V(
+      trackCenter.x + trackRadius * Math.cos(a),
+      trackCenter.y + 0.5 + Math.sin(a) * 0.3,
+      trackCenter.z + trackRadius * Math.sin(a)
+    ));
+  }
+  const trackCurve = new THREE.CatmullRomCurve3(trackPoints, true);
+  const trackGeo = new THREE.TubeGeometry(trackCurve, 200, 0.15, 8, true);
+  const trackMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8, metalness: 0.2 });
+  const track = new THREE.Mesh(trackGeo, trackMat);
+  track.castShadow = true;
+  track.receiveShadow = true;
+  scene.add(track);
+
+  // Rails
+  const railOffset = 0.35;
+  for (let side of [-1, 1]) {
+    const railPoints = trackPoints.map(p => V(
+      p.x + side * railOffset * Math.cos(Math.atan2(p.z - trackCenter.z, p.x - trackCenter.x)),
+      p.y, p.z + side * railOffset * Math.sin(Math.atan2(p.z - trackCenter.z, p.x - trackCenter.x))
+    ));
+    const railCurve = new THREE.CatmullRomCurve3(railPoints, true);
+    const railGeo = new THREE.TubeGeometry(railCurve, 200, 0.05, 6, true);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3, metalness: 0.7 });
+    const rail = new THREE.Mesh(railGeo, railMat);
+    rail.castShadow = true;
+    scene.add(rail);
+  }
+
+  // --- Train: express (locomotive + cars) ---
+  const EX = await (await import('./props/express.js')).build(ctx, { n: 5 });
+  const trainGroup = new THREE.Group();
+  scene.add(trainGroup);
+
+  // Simple locomotive
+  const loco = new THREE.Group();
+  const locoBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.5, 1.8, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.4, metalness: 0.6 })
+  );
+  locoBody.position.y = 1.2;
+  locoBody.castShadow = true;
+  loco.add(locoBody);
+  const boiler = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.6, 2.0, 16),
+    new THREE.MeshStandardMaterial({ color: 0x0a0a1a, roughness: 0.3, metalness: 0.8 })
+  );
+  boiler.rotation.z = Math.PI / 2;
+  boiler.position.set(0, 1.5, 0);
+  boiler.castShadow = true;
+  loco.add(boiler);
+  const cab = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 1.2, 1.0),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.4, metalness: 0.6 })
+  );
+  cab.position.set(-1.0, 1.8, 0);
+  cab.castShadow = true;
+  loco.add(cab);
+  for (let wx of [-0.9, 0, 0.9]) {
+    const wheel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.45, 0.15, 16),
+      new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5, metalness: 0.5 })
+    );
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.5, 0.65);
+    wheel.castShadow = true;
+    loco.add(wheel);
+    const wheel2 = wheel.clone();
+    wheel2.position.z = -0.65;
+    loco.add(wheel2);
+  }
+  trainGroup.add(loco);
+
+  // Cars
+  const carTypes = [
+    { color: 0x8b4513, len: 4.0 },
+    { color: 0x556b2f, len: 3.5 },
+    { color: 0xcd853f, len: 4.0 },
+    { color: 0x2f4f4f, len: 3.5 },
+  ];
+  const cars = [];
+  let carPos = -2.5;
+  for (let ct of carTypes) {
+    const car = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(ct.len, 1.5, 1.1),
+      new THREE.MeshStandardMaterial({ color: ct.color, roughness: 0.7, metalness: 0.1 })
+    );
+    body.position.y = 1.0;
+    body.castShadow = true;
+    car.add(body);
+    for (let tx of [-ct.len/2 + 0.5, ct.len/2 - 0.5]) {
+      const truck = new THREE.Group();
+      for (let wz of [-0.55, 0.55]) {
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12),
+          new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.5 })
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(tx, 0.35, wz);
+        wheel.castShadow = true;
+        truck.add(wheel);
+      }
+      car.add(truck);
+    }
+    car.position.x = carPos;
+    trainGroup.add(car);
+    cars.push({ group: car, length: ct.len });
+    carPos -= ct.len + 0.3;
+  }
+
+  // Train animation
+  let trainProgress = 0;
+  const trainSpeed = 0.0008;
+  const trainRef = { loco, cars, trainGroup, trackCurve, trainProgress };
+
+  // --- Camera path: orbit the loop ---
+  const camPoints = [];
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    const r = 22;
+    camPoints.push(V(
+      trackCenter.x + r * Math.cos(a),
+      8 + 4 * Math.sin(a * 0.5),
+      trackCenter.z + r * Math.sin(a)
+    ));
+  }
+  const camCurve = new THREE.CatmullRomCurve3(camPoints, true);
+  const focusTarget = new THREE.Vector3();
+
+  const DUR = 40.75;
   return {
-    dur: L.DUR,
-    actors: [hero, fire],
-    camAt,
+    dur: DUR,
     update(ts, tc) {
-      place(ctx, camAt(ts));
-      EX.set({ s: sTrain(ts), path: W.path, t: ts, v: 1.1, smoke: .35 });
-      // hero waves at the train from the snow bank; on the second line he turns to us, surprised
-      const turn = ss(seg(ts, pivot - .12, pivot + 1.10));
-      // The gaze leads the torso along an arc. A straight line between opposite targets crosses the head.
-      const lead = ss(seg(ts, pivot - .22, pivot + .98));
-      const gaze = Math.atan2(-2.6,-1.5) * (1-lead) + Math.atan2(10.4,6) * lead;
-      const reach = Math.hypot(1.5,2.6) * (1-lead) + Math.hypot(6,10.4) * lead;
-      const target = [4 + reach*Math.cos(gaze), 2.2-.5*lead, -8.4 + reach*Math.sin(gaze)];
-      let H = R6.stand(hero.G, [4.0, 0, -8.4], -2.2 + 3.3 * turn, tc, { seed: 2 });
-      H = A.over(H, A.wave(tc, { side: 'R', hz: 2.0, k: 1 - turn }));
-      hero.draw({ ...H, ...react(tc), lookAt: target }, { t: tc });
-      // the fireman stands closer to the camera with his arms up
-      let F = R6.stand(fire.G, [6.4, 0, -5.4], 1.0, tc, { seed: 5 });
-      F = A.over(F, A.armsUp(.5));
-      fire.draw({ ...F, ...warn(tc), lookAt: [10, 2.0, 2.5] }, { t: tc });
-      focus(ctx, FT, tc, camAt(tc));
+      const t = ts % DUR;
+
+      // Train movement
+      trainRef.trainProgress = (trainRef.trainProgress + trainSpeed) % 1;
+      const pt = trainRef.trackCurve.getPointAt(trainRef.trainProgress);
+      const tangent = trainRef.trackCurve.getTangentAt(trainRef.trainProgress);
+      const angle = Math.atan2(tangent.z, tangent.x);
+      trainRef.trainGroup.position.copy(pt);
+      trainRef.trainGroup.rotation.y = angle;
+
+      // Camera: slow orbit
+      const camT = (t / DUR) * 0.5;
+      const camPt = camCurve.getPointAt(camT % 1);
+      camera.position.lerp(camPt, 0.05);
+      focusTarget.lerp(pt, 0.05);
+      camera.lookAt(focusTarget);
+
+      renderer.render(scene, camera);
     },
-    cuts: [],      // one continuous camera: no hard cut
-    noDof: [],     // depth of field everywhere
+    camAt(t) {
+      const camT = (t / DUR) * 0.5;
+      const camPt = camCurve.getPointAt(camT % 1);
+      const pt = trainRef.trackCurve.getPointAt((t / DUR * 0.5) % 1);
+      return [camPt.x, camPt.y, camPt.z, pt.x, pt.y, pt.z, 50];
+    },
+    cuts: [],
+    noDof: [],
     mbMin: () => 4,
   };
 }
