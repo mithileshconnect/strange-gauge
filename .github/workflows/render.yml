@@ -56,7 +56,7 @@ jobs:
 
       - name: Install npm dependencies
         working-directory: episodes/${{ env.EPISODE }}
-        run: npm ci
+        run: npm install
 
       - name: Install Playwright Chromium (headless-shell)
         working-directory: episodes/${{ env.EPISODE }}
