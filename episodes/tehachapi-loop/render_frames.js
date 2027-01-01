@@ -61,16 +61,19 @@ function getChromeArgs() {
     '--enable-webgl',
     '--ignore-gpu-blocklist',
     '--enable-gpu-rasterization',
-    '--enable-zero-copy'
+    '--enable-zero-copy',
+    '--enable-webgl2-compute-context'
   ];
 
   if (useSwiftShader) {
-    // CPU fallback (GitHub Actions, no GPU)
+    // CPU fallback (GitHub Actions, no GPU) - SwiftShader config
     return [
       ...baseArgs,
+      '--use-gl=angle',
       '--use-angle=swiftshader',
       '--disable-gpu',
-      '--disable-software-rasterizer'
+      '--disable-gpu-compositing'
+      // Note: DON'T use --disable-software-rasterizer with SwiftShader
     ];
   } else {
     // GPU path (Colab T4, Kaggle, local GPU)
