@@ -5,7 +5,7 @@ import * as L from './core/layout.js';
 async function main() {
   console.log('Creating stage...');
   const ctx = await createStage();
-  console.log('Stage created, ctx:', Object.keys(ctx));
+  console.log('Stage created, ctx methods:', Object.keys(ctx).filter(k => typeof ctx[k] === 'function'));
   
   const Q = new URLSearchParams(location.search);
   const mod = await import('./film.js?v=' + (new URLSearchParams(location.search).get('v') || '1'));
@@ -13,7 +13,7 @@ async function main() {
   
   try {
     const film = await mod.build(ctx);
-    console.log('Film built successfully');
+    console.log('Film built successfully, film keys:', Object.keys(film));
     L.loadTimelineSync(await (await fetch('./timeline.json')).json());
     const dur = film.dur || L.DUR;
 
@@ -23,6 +23,8 @@ async function main() {
     window.ctx = ctx;
 
     // Initial render to initialize renderer.info
+    console.log('Scene children:', ctx.scene.children.length);
+    ctx.scene.traverse(obj => { if (obj.isMesh) console.log('Mesh:', obj.name, obj.geometry?.type, obj.material?.type); });
     ctx.renderer.render(ctx.scene, ctx.camera);
     console.log('Initial render done, renderer.info:', ctx.renderer.info);
 
@@ -36,8 +38,8 @@ async function main() {
     }
     requestAnimationFrame(animate);
   } catch (e) {
-    console.error('Film build failed:', e);
+    console.error('Film build failed:', e, e.stack);
     throw e;
   }
 }
-main().catch(e => { console.error('Main error:', e); });
+main().catch(e => { console.error('Main error:', e, e.stack); });
