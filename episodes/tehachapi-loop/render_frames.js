@@ -39,7 +39,9 @@ const server = http.createServer((req, res) => {
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
     const ext = path.extname(filePath);
-    res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
+    const contentType = mime[ext] || 'application/octet-stream';
+    console.log('Serving:', req.url, '->', filePath, 'ext:', ext, 'type:', contentType);
+    res.writeHead(200, { 'Content-Type': contentType });
     res.end(data);
   });
 });
