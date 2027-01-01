@@ -8,7 +8,7 @@ import { spline } from './core/cam.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// Camera spline
+// Camera spline - defined BEFORE build() so it's in scope for the return object
 const loopCenter = new THREE.Vector3(0, 8.5, 10);
 const camPoints = [];
 for (let i = 0; i <= 64; i++) {
