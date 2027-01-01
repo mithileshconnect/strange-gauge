@@ -2,17 +2,22 @@ import { launch } from 'puppeteer-core';
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const FPS = 30;
 const DURATION = 40.75;
 const FRAMES = Math.ceil(FPS * DURATION);
-const OUT_DIR = '/content/tehachapi-loop/frames';
-const VIDEO_OUT = '/content/tehachapi-loop/tehachapi_test.mp4';
+const OUT_DIR = path.join(__dirname, 'frames');
+const VIDEO_OUT = path.join(__dirname, 'tehachapi_test.mp4');
 const CHROME_EXE = process.env.CHROME_EXE || '/root/.cache/puppeteer/chrome/linux-160.0.8195.19/chrome-linux64/chrome';
 const PORT = 8082;
-const BASE_DIR = '/content/tehachapi-loop';
+const BASE_DIR = __dirname;
 
 if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -82,6 +87,9 @@ async function main() {
   console.log('GPU mode:', hasGpu ? 'GPU (T4)' : 'CPU');
   console.log('SwiftShader:', useSwiftShader ? 'ON' : 'OFF');
   console.log('Chrome args:', getChromeArgs().join(' '));
+  console.log('Working dir:', __dirname);
+  console.log('Frames dir:', OUT_DIR);
+  console.log('Video out:', VIDEO_OUT);
 
   const browser = await launch({
     headless: 'new',
@@ -89,7 +97,6 @@ async function main() {
     args: getChromeArgs(),
     env: {
       ...process.env,
-      // Ensure MESA uses software rasterizer if forced
       ...(useSwiftShader ? { LIBGL_ALWAYS_SOFTWARE: '1', MESA_LOADER_DRIVER_OVERRIDE: 'swrast' } : {})
     }
   });

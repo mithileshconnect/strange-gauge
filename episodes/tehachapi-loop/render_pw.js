@@ -2,16 +2,21 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const FPS = 30;
 const DURATION = 40.75;
 const FRAMES = Math.ceil(FPS * DURATION);
-const OUT_DIR = '/content/tehachapi-loop/frames';
-const VIDEO_OUT = '/content/tehachapi-loop/tehachapi_test.mp4';
+const OUT_DIR = path.join(__dirname, 'frames');
+const VIDEO_OUT = path.join(__dirname, 'tehachapi_test.mp4');
 const PORT = 8083;
-const BASE_DIR = '/content/tehachapi-loop';
+const BASE_DIR = __dirname;
 
 if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -81,6 +86,9 @@ async function main() {
   console.log('GPU mode:', hasGpu ? 'GPU (T4)' : 'CPU');
   console.log('SwiftShader:', useSwiftShader ? 'ON' : 'OFF');
   console.log('Browser args:', getBrowserArgs().join(' '));
+  console.log('Working dir:', __dirname);
+  console.log('Frames dir:', OUT_DIR);
+  console.log('Video out:', VIDEO_OUT);
 
   const browser = await chromium.launch({
     headless: true,
