@@ -30,7 +30,9 @@ const mime = {
 };
 
 const server = http.createServer((req, res) => {
-  let filePath = path.join(BASE_DIR, req.url === '/' ? 'index.html' : req.url);
+  // Strip query string from URL
+  const urlPath = req.url.split('?')[0];
+  let filePath = path.join(BASE_DIR, urlPath === '/' ? 'index.html' : urlPath);
   filePath = path.normalize(filePath);
   if (!filePath.startsWith(BASE_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
   fs.readFile(filePath, (err, data) => {
