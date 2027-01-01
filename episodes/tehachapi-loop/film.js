@@ -6,7 +6,6 @@ import * as A from './cast/acting.js';
 import { actor } from './cast/rick.js';
 import { perform } from './cast/performance.js';
 import { exOf } from './cast/costumes.js';
-import { EXPRESS } from './props/express.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
