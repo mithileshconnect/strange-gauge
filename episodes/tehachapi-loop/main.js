@@ -17,6 +17,8 @@ async function main() {
     L.loadTimelineSync(await (await fetch('./timeline.json')).json());
     const dur = film.dur || L.DUR;
 
+    // Attach film to ctx for access in main.js
+    ctx.film = film;
     window.film = film;
     window.renderer = ctx.renderer;
     window.camera = ctx.camera;
